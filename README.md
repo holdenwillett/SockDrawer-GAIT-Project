@@ -26,14 +26,14 @@ Copy-Item .env.example .env
 
 Set `OPENAI_API_KEY` in `.env`, then restart the server. Never put keys in browser code or commit `.env`. The status panel reports key configuration, not verified account access.
 
-The server integrates the proposal's `gpt-5.4-mini` through the Responses API for clothing identification, and `gpt-image-2` through the Images edits API for previews. Models can be overridden with `VISION_MODEL` and `IMAGE_MODEL`. Account model access and credits are required. Each AI operation requires photo consent and can incur API charges. Missing keys produce an explicit error, never a simulated AI result.
+The server integrates the proposal's `gpt-5.4-mini` through the Responses API for clothing identification, and `gpt-image-2` through the Images edits API for previews. Models can be overridden with `VISION_MODEL` and `IMAGE_MODEL`. Account model access and credits are required. AI styling and illustration send garment labels. Photo analysis and try-on require photo consent and can incur API charges. Missing keys produce an explicit error, never a simulated AI result.
 
-## First milestone
+## Wardrobe and outfit workflows
 
 - Add, edit, remove, search, and filter clothing with compressed photos and editable labels.
 - Save your wardrobe in browser IndexedDB across reloads.
 - Identify multiple visible garments in a photo and review suggested labels before saving each piece.
-- Match existing clothing by occasion and warmth, with explanations and alternate combinations. **Matching is local rules, not AI reasoning or color analysis.**
+- Match existing clothing by occasion and warmth, with explanations and alternate combinations. Choose local matching or send reviewed labels to OpenAI for a color-aware outfit suggestion. Generate a flat-lay illustration from the selected pieces.
 - Read outfit descriptions aloud using browser speech synthesis, with a stop control.
 - Request virtual previews from a wardrobe piece, an inspiration photo, or a written prompt. The outfit studio can also hand a suggested combination to try-on.
 - Download generated previews, with AI labeling and appearance preservation instructions.
@@ -47,10 +47,14 @@ The server binds to loopback only. This is a local development app, not a produc
 
 ## Next milestones
 
-See [implementation notes](docs/IMPLEMENTATION.md) for proposal coverage and evaluation tasks. Native phone packaging, FASHN Try-On v1.6, Qwen3-TTS, AI outfit reasoning, automated photo cropping, accounts, and cloud sync remain future work. Browser speech is the initial accessible speech implementation. Live AI output quality and identity preservation require evaluation with consented test photos.
+See [implementation notes](docs/IMPLEMENTATION.md) for proposal coverage and evaluation tasks. Native phone packaging, FASHN Try-On v1.6, Qwen3-TTS, automated photo cropping, accounts, and cloud sync remain future work. Browser speech is the initial accessible speech implementation. Live AI output quality and identity preservation require evaluation with consented test photos.
 
 ## API references
 
 - [OpenAI image inputs](https://developers.openai.com/api/docs/guides/images-vision)
 - [GPT-5.4 mini](https://developers.openai.com/api/docs/models/gpt-5.4-mini)
 - [Image edits](https://developers.openai.com/api/reference/resources/images/methods/edit)
+
+## Course deliverables
+
+[Project report](docs/Sock%20Drawer%20Project%20Report.pdf) and [recorded demonstration](docs/Sock%20Drawer%20Demo.webm).

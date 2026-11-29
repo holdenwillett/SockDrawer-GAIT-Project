@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { imageData, callOpenAI, analyze, preview } from '../src/provider.js';
+import { imageData, callOpenAI, analyze, preview, styleOutfit, illustrate } from '../src/provider.js';
 const photo = 'data:image/png;base64,aGVsbG8=';
 test('photos must be bounded inline raster data, never remote URLs or SVG', () => {
   assert.equal(imageData(photo), photo);
@@ -33,4 +33,26 @@ test('preview sends person first and reference second with preservation instruct
     return { ok: true, json: async () => ({ data: [{ b64_json: 'aGVsbG8=' }] }) };
   } });
   assert.equal(result, photo);
+});
+
+test('AI styling sends labels only and returns a complete owned outfit', async () => {
+  const labels = { color: 'Navy', warmth: 'Medium', style: 'Smart' };
+  const wardrobe = [{ ...labels, name: 'Shirt', category: 'Tops', photo: 'private' }, { ...labels, name: 'Jeans', category: 'Bottoms' }];
+  const input = { wardrobe, occasion: 'Work', weather: 'Cool' };
+  function options(indices) {
+    return { key: 'test', fetcher: async (url, request) => {
+      assert.doesNotMatch(request.body, /private/);
+      return { ok: true, json: async () => ({ output: [{ content: [{ type: 'output_text', text: JSON.stringify({ indices, reason: 'Suitable for work.' }) }] }] }) };
+    } };
+  }
+  assert.deepEqual((await styleOutfit(input, options([0, 1]))).indices, [0, 1]);
+  for (const bad of [[0, 5], [0, 0], [0]]) await assert.rejects(styleOutfit(input, options(bad)), { status: 502 });
+});
+test('flat lay generation accepts garment text without a person photo', async () => {
+  const image = await illustrate({ description: 'Navy shirt and gray trousers' }, { key: 'test', fetcher: async (url, request) => {
+    assert.ok(url.endsWith('/images/generations'));
+    assert.match(JSON.parse(request.body).prompt, /Navy shirt/);
+    return { ok: true, json: async () => ({ data: [{ b64_json: 'YWJj' }] }) };
+  } });
+  assert.equal(image, 'data:image/png;base64,YWJj');
 });

@@ -2,7 +2,7 @@ import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { resolve, sep } from 'node:path';
-import { AppError, analyze, preview } from './src/provider.js';
+import { AppError, analyze, preview, styleOutfit, illustrate } from './src/provider.js';
 
 try { process.loadEnvFile(); } catch (error) { if (error.code !== 'ENOENT') throw error; }
 
@@ -24,11 +24,13 @@ export function createServer() {
       if (path === '/api/status' && req.method === 'GET') return json(200, { ai: Boolean(process.env.OPENAI_API_KEY), provider: 'OpenAI' });
       if (path.startsWith('/api/')) {
         if (req.method !== 'POST') throw new AppError(405, 'Method not allowed.');
-        if (!['/api/analyze', '/api/preview'].includes(path)) throw new AppError(404, 'Not found.');
+        if (!['/api/analyze', '/api/preview', '/api/style', '/api/illustrate'].includes(path)) throw new AppError(404, 'Not found.');
         if (req.headers.origin && req.headers.origin !== `http://${req.headers.host}`) throw new AppError(403, 'Use this app from its local address.');
         if (!req.headers['content-type']?.startsWith('application/json')) throw new AppError(415, 'Use application/json.');
         const input = await body(req);
         if (input?.consent !== true) throw new AppError(400, 'Allow photo processing before using AI.');
+        if (path === '/api/style') return json(200, await styleOutfit(input));
+        if (path === '/api/illustrate') return json(200, { image: await illustrate(input) });
         if (path === '/api/analyze') return json(200, { items: await analyze(input.photo) });
         return json(200, { image: await preview(input) });
       }

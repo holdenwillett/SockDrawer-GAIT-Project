@@ -17,7 +17,7 @@ async function save(next) {
     tx.objectStore('wardrobe').put(next, 'items');
     tx.oncomplete = resolve; tx.onerror = () => reject(tx.error); tx.onabort = () => reject(tx.error);
   });
-  items = next; outfit = null; $('outfit-actions').hidden = true;
+  items = next; outfit = null; $('flatlay-result').hidden = true; $('flatlay').removeAttribute('src'); $('outfit-actions').hidden = true;
   $('outfit-result').innerHTML = '<h2>Wardrobe updated</h2><p>Find an outfit with your latest pieces.</p>';
   render();
 }
@@ -125,12 +125,42 @@ function fillDetected() {
   }
 }
 $('detected-items').addEventListener('change', fillDetected);
-$('outfit-form').addEventListener('submit', event => {
-  event.preventDefault(); const preferences = Object.fromEntries(new FormData(event.target));
-  outfit = recommend(items, { ...preferences, offset: offset++ });
-  $('outfit-result').innerHTML = `<h2>${outfit.items.length ? 'Your outfit' : 'Add a few more pieces'}</h2><div class="outfit-pieces">${outfit.items.map(card).join('')}</div><p>${escape(outfit.reason)}</p>`;
+let outfitRequest = 0;
+function showOutfit(result, title) {
+  outfit = result;
+  $('outfit-result').innerHTML = `<h2>${outfit.items.length ? title : 'Add a few more pieces'}</h2><div class="outfit-pieces">${outfit.items.map(card).join('')}</div><p>${escape(outfit.reason)}</p>`;
   $('outfit-actions').hidden = !outfit.items.length;
+  $('flatlay-result').hidden = true;
+  $('flatlay').removeAttribute('src');
+}
+$('outfit-form').addEventListener('submit', event => {
+  event.preventDefault();
+  const preferences = Object.fromEntries(new FormData(event.target));
+  const request = ++outfitRequest;
+  if (event.submitter?.id !== 'ai-style') {
+    showOutfit(recommend(items, { ...preferences, offset: offset++ }), 'Your outfit');
+    return;
+  }
+  busy($('ai-style'), 'Styling your outfit…', async () => {
+    const inventory = items;
+    const wardrobe = inventory.map(({ name, category, color, style, warmth }) => ({ name, category, color, style, warmth }));
+    if (!wardrobe.length) throw new Error('Add wardrobe pieces before requesting AI styling.');
+    const result = await api('/api/style', { ...preferences, wardrobe, consent: true });
+    if (request === outfitRequest && inventory === items)
+      showOutfit({ items: result.indices.map(i => inventory[i]), reason: result.reason }, 'AI outfit suggestion');
+  });
 });
+$('illustrate').addEventListener('click', () => busy($('illustrate'), 'Drawing outfit…', async () => {
+  const selected = outfit;
+  if (!selected?.items.length) return;
+  const description = selected.items.map(i => [i.color, i.name, i.category].join(' ')).join(', ');
+  const result = await api('/api/illustrate', { description, consent: true });
+  if (outfit !== selected) return;
+  $('flatlay').alt = 'AI outfit illustration of ' + description;
+  $('flatlay').src = result.image;
+  $('flatlay-result').hidden = false;
+  toast('Your outfit illustration is ready.');
+}));
 $('outfit-result').addEventListener('click', event => { const b = event.target.closest('[data-edit]'); if (b) openItem(items.find(i => i.id === b.dataset.edit)); });
 $('read-outfit').addEventListener('click', () => {
   if (!('speechSynthesis' in window)) return toast('Read-aloud is unavailable in this browser. The complete description is shown above.');
